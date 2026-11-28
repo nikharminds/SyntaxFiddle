@@ -22,6 +22,10 @@ export const metadata: Metadata = {
     "salesforce data loader",
     "insert statement generator",
   ],
+  // Page-level metadata replaces the layout's `alternates` wholesale, so this
+  // must be declared here — without it /csv/ shipped no <link rel="canonical">
+  // and Google reported it as "Duplicate without user-selected canonical".
+  alternates: { canonical: "/csv/" },
 };
 
 export default function CsvPage() {
