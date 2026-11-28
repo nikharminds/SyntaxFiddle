@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { SecurityTextSection } from "@/components/shared/security-text-section";
 import { TabularConverters } from "@/components/shared/tabular-converters";
 import { ToolGrid } from "@/components/shared/tool-grid";
+import { SITE_URL } from "@/lib/site";
 
 // Every other route declares its own canonical; without one here the homepage
 // emitted no <link rel="canonical"> at all. Page-level metadata replaces the
@@ -16,6 +17,34 @@ export const metadata: Metadata = {
     canonical: "/",
     types: { "application/rss+xml": [{ url: "/rss.xml", title: "SyntaxFiddle Blog" }] },
   },
+};
+
+// Brand-entity structured data for the homepage. No other schema exists at
+// site level (ToolSchema/FAQPage are per-tool), so the homepage is the only
+// place Bing/Google can learn the canonical name, logo, and sameAs links —
+// which is what brand-query SERPs ("syntaxfiddle") are assembled from.
+const ORGANIZATION_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "SyntaxFiddle",
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/icon.svg`,
+      description:
+        "Client-side developer utilities — cron visualizer, CSV/SQL converters, Salesforce tools, regex tester. Static export, zero backend, zero data logged.",
+      sameAs: ["https://github.com/nikharminds/SyntaxFiddle"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "SyntaxFiddle",
+      url: `${SITE_URL}/`,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
 };
 
 const PROOF_STATS: [string, string][] = [
@@ -76,6 +105,10 @@ function NetworkProofPanel() {
 export default function HomePage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSON_LD) }}
+      />
       <section className="border-b border-zinc-800/60 bg-gradient-to-b from-zinc-900/40 via-zinc-950 to-zinc-950">
         <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-16 sm:px-6 sm:pb-12 sm:pt-24">
           <div className="grid items-center gap-12 lg:grid-cols-2">

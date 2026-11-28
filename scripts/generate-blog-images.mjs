@@ -439,6 +439,139 @@ function calloutErrorDiagram() {
   </svg>`;
 }
 
+/* 10. Salesforce 15→18 digit ID checksum conversion */
+function idConversionDiagram() {
+  const chunks = [
+    { text: "00330", bits: "0 0 0 0 0", sum: 0, letter: "A" },
+    { text: "00ABc", bits: "0 0 4 8 0", sum: 12, letter: "M" },
+    { text: "0QyXb", bits: "0 2 0 8 0", sum: 10, letter: "K" },
+  ];
+  const boxes = chunks
+    .map((chunk, index) => {
+      const x = 72 + index * 490;
+      return `
+  <rect x="${x}" y="200" width="430" height="210" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="${x + 215}" y="268" font-family="${MONO}" font-size="44" font-weight="700" fill="#e4e4e7" text-anchor="middle">${chunk.text}</text>
+  <text x="${x + 215}" y="322" font-family="${MONO}" font-size="24" fill="#71717a" text-anchor="middle">bits ${chunk.bits}</text>
+  <text x="${x + 215}" y="374" font-family="${MONO}" font-size="30" text-anchor="middle"><tspan fill="#a1a1aa">sum ${chunk.sum} → </tspan><tspan fill="#34d399" font-weight="700">${chunk.letter}</tspan></text>`;
+    })
+    .join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${chrome(
+    "Salesforce 15 → 18 Digit ID",
+    "Three check characters encode the uppercase pattern of the original 15",
+  )}
+  ${boxes}
+  <text x="72" y="500" font-family="${SANS}" font-size="24" fill="#71717a">chunk 1: 5 chars · position values 1, 2, 4, 8, 16 · uppercase sets the bit, digits and lowercase set nothing</text>
+  <rect x="72" y="560" width="1456" height="130" rx="16" fill="#18181b" stroke="#10b981" stroke-opacity="0.35" stroke-width="2"/>
+  <text x="110" y="640" font-family="${MONO}" font-size="40" font-weight="700"><tspan fill="#e4e4e7">0033000ABc0QyXb</tspan><tspan fill="#34d399">AMK</tspan></text>
+  <text x="1120" y="640" font-family="${SANS}" font-size="24" fill="#a1a1aa">← 15 + 3 check characters = 18</text>
+  <text x="72" y="760" font-family="${SANS}" font-size="24" fill="#a1a1aa">The suffix survives case-folding: lowercase the whole ID and <tspan fill="#34d399">AMK</tspan> still tells the two records apart.</text>
+  </svg>`;
+}
+
+/* 11. Mixed DML transaction split */
+function mixedDmlDiagram() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${chrome(
+    "Mixed DML Operations",
+    "Setup and non-setup objects cannot share one transaction",
+  )}
+  <rect x="72" y="200" width="680" height="440" rx="16" fill="#18181b" stroke="#7f1d1d" stroke-width="2"/>
+  <text x="104" y="256" font-family="${SANS}" font-size="26" font-weight="600" fill="#f87171">One transaction — rejected</text>
+  <text x="104" y="330" font-family="${MONO}" font-size="26" fill="#e4e4e7">insert Account   <tspan fill="#71717a">(non-setup)</tspan></text>
+  <text x="104" y="396" font-family="${SANS}" font-size="28" fill="#a1a1aa">↓   same transaction</text>
+  <text x="104" y="462" font-family="${MONO}" font-size="26" fill="#e4e4e7">insert User      <tspan fill="#71717a">(setup)</tspan></text>
+  <text x="104" y="548" font-family="${MONO}" font-size="24" fill="#f87171">MIXED_DML_OPERATION_DENIED</text>
+  <text x="104" y="596" font-family="${SANS}" font-size="22" fill="#71717a">order does not matter — both in one transaction fail either way</text>
+  <rect x="850" y="200" width="680" height="440" rx="16" fill="#18181b" stroke="#10b981" stroke-opacity="0.4" stroke-width="2"/>
+  <text x="882" y="256" font-family="${SANS}" font-size="26" font-weight="600" fill="#34d399">Split via Queueable — accepted</text>
+  <text x="882" y="330" font-family="${MONO}" font-size="26" fill="#e4e4e7">insert Account   <tspan fill="#71717a">(non-setup)</tspan></text>
+  <text x="882" y="396" font-family="${SANS}" font-size="28" fill="#a1a1aa">↓   enqueueJob → fresh transaction</text>
+  <text x="882" y="462" font-family="${MONO}" font-size="26" fill="#e4e4e7">insert User      <tspan fill="#71717a">(setup)</tspan></text>
+  <text x="882" y="548" font-family="${MONO}" font-size="24" fill="#34d399">both transactions commit cleanly</text>
+  <text x="882" y="596" font-family="${SANS}" font-size="22" fill="#71717a">the async boundary resets the DML-context bookkeeping</text>
+  <text x="72" y="730" font-family="${SANS}" font-size="24" fill="#a1a1aa">The exception names the rejected (second) write — the culprit is the <tspan fill="#34d399">first</tspan> DML of the opposite category.</text>
+  </svg>`;
+}
+
+/* 12. OAuth invalid_grant flow */
+function invalidGrantDiagram() {
+  const causes = [
+    ["1  refresh token expired (lifetime policy)", "4  IP restriction now blocks Salesforce"],
+    ["2  password change on the provider account", "5  sandbox refresh cleared credentials"],
+    ["3  consent revoked at the provider", "6  user deactivated or token rotated"],
+  ];
+  const rows = causes
+    .map(
+      ([left, right], index) => `
+  <text x="104" y="${400 + index * 52}" font-family="${MONO}" font-size="24" fill="#a1a1aa">${left}</text>
+  <text x="812" y="${400 + index * 52}" font-family="${MONO}" font-size="24" fill="#a1a1aa">${right}</text>`,
+    )
+    .join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${chrome(
+    "Callout Failing at invalid_grant",
+    "The token exchange dies before any HTTP request is sent",
+  )}
+  <rect x="72" y="196" width="360" height="96" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="252" y="254" font-family="${MONO}" font-size="26" fill="#e4e4e7" text-anchor="middle">Apex callout</text>
+  <text x="452" y="254" font-family="${SANS}" font-size="28" fill="#34d399">→</text>
+  <rect x="478" y="196" width="360" height="96" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="658" y="254" font-family="${MONO}" font-size="26" fill="#e4e4e7" text-anchor="middle">Named Credential</text>
+  <text x="858" y="254" font-family="${SANS}" font-size="28" fill="#34d399">→</text>
+  <rect x="884" y="196" width="360" height="96" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="1064" y="254" font-family="${MONO}" font-size="26" fill="#e4e4e7" text-anchor="middle">token endpoint</text>
+  <text x="1264" y="254" font-family="${SANS}" font-size="28" fill="#f87171">→</text>
+  <rect x="1290" y="196" width="238" height="96" rx="14" fill="#450a0a" stroke="#7f1d1d" stroke-width="2"/>
+  <text x="1409" y="254" font-family="${MONO}" font-size="26" font-weight="700" fill="#f87171" text-anchor="middle">invalid_grant</text>
+  <text x="72" y="336" font-family="${MONO}" font-size="22" fill="#71717a">EXCEPTION_THROWN: CalloutException — no CALLOUT_REQUEST / CALLOUT_RESPONSE pair exists</text>
+  <rect x="72" y="368" width="1456" height="200" rx="16" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="104" y="352" font-family="${SANS}" font-size="26" font-weight="600" fill="#e4e4e7">Why the grant died</text>
+  ${rows}
+  <text x="72" y="640" font-family="${SANS}" font-size="24" fill="#a1a1aa">Fix: re-authenticate the credential — <tspan fill="#34d399">Setup → Named Credentials → complete the OAuth handshake</tspan> — and set the</text>
+  <text x="72" y="686" font-family="${SANS}" font-size="24" fill="#a1a1aa">connected app's refresh token policy to <tspan fill="#e4e4e7">"valid until revoked"</tspan> so expiry cannot recur on a timer.</text>
+  </svg>`;
+}
+
+/* 13. Portal license limit flow */
+function licenseLimitDiagram() {
+  const fixes = [
+    "1  deactivate dormant community users",
+    "2  reassign users to a license type with headroom",
+    "3  queue overflow signups for manual review",
+    "4  purchase additional licenses",
+  ];
+  const chips = fixes
+    .map((fix, index) => {
+      const x = 72 + (index % 2) * 740;
+      const y = 620 + Math.floor(index / 2) * 70;
+      return `
+  <rect x="${x}" y="${y}" width="700" height="54" rx="12" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="${x + 26}" y="${y + 35}" font-family="${MONO}" font-size="23" fill="#a1a1aa">${fix}</text>`;
+    })
+    .join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${chrome(
+    "Portal License Limit",
+    "Self-registration fails when the Experience Cloud license pool is empty",
+  )}
+  <rect x="72" y="196" width="380" height="96" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="262" y="254" font-family="${MONO}" font-size="26" fill="#e4e4e7" text-anchor="middle">signup form</text>
+  <text x="470" y="254" font-family="${SANS}" font-size="28" fill="#34d399">→</text>
+  <rect x="498" y="196" width="440" height="96" rx="14" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="718" y="254" font-family="${MONO}" font-size="26" fill="#e4e4e7" text-anchor="middle">registration handler</text>
+  <text x="956" y="254" font-family="${SANS}" font-size="28" fill="#34d399">→</text>
+  <rect x="984" y="196" width="544" height="96" rx="14" fill="#450a0a" stroke="#7f1d1d" stroke-width="2"/>
+  <text x="1256" y="254" font-family="${MONO}" font-size="26" font-weight="700" fill="#f87171" text-anchor="middle">license pool: 0 seats free</text>
+  <rect x="72" y="330" width="1456" height="180" rx="16" fill="#18181b" stroke="#27272a" stroke-width="2"/>
+  <text x="104" y="392" font-family="${MONO}" font-size="23" fill="#a1a1aa">09:53:24.365 (2124583114)|USER_DEBUG|[24]|DEBUG|[Customer Community LWR</text>
+  <text x="104" y="436" font-family="${MONO}" font-size="23" fill="#a1a1aa">has reached the available portal license limit. Registration from Customer</text>
+  <text x="104" y="480" font-family="${MONO}" font-size="23" fill="#a1a1aa">Community LWR are not able to create portal users.]</text>
+  <text x="72" y="566" font-family="${SANS}" font-size="24" fill="#a1a1aa">The visitor sees nothing — the debug log is the only witness. Four fixes:</text>
+  ${chips}
+  </svg>`;
+}
+
 const IMAGES = [
   {
     slug: "cron-expressions-explained",
@@ -472,6 +605,26 @@ const IMAGES = [
     slug: "debug-salesforce-callout-errors",
     file: "callout-error-triage.webp",
     svg: calloutErrorDiagram(),
+  },
+  {
+    slug: "salesforce-15-to-18-digit-id-conversion",
+    file: "id-conversion-checksum.webp",
+    svg: idConversionDiagram(),
+  },
+  {
+    slug: "salesforce-mixed-dml-error-debug-log",
+    file: "mixed-dml-transaction-split.webp",
+    svg: mixedDmlDiagram(),
+  },
+  {
+    slug: "salesforce-oauth-invalid-grant-debug-log",
+    file: "oauth-invalid-grant-flow.webp",
+    svg: invalidGrantDiagram(),
+  },
+  {
+    slug: "salesforce-portal-license-limit-debug-log",
+    file: "portal-license-limit.webp",
+    svg: licenseLimitDiagram(),
   },
 ];
 

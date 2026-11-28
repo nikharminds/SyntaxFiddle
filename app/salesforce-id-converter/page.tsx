@@ -18,15 +18,18 @@ import {
 import { SITE_URL } from "@/lib/site";
 
 const PAGE_URL = `${SITE_URL}/salesforce-id-converter/`;
+// Word order mirrors the dominant query cluster ("15 to 18 digit salesforce")
+// that Search Console/Bing keyword reports show driving impressions.
 const TITLE = "Salesforce ID Converter — 15 to 18 Digit | SyntaxFiddle";
 const DESCRIPTION =
-  "Convert Salesforce IDs between 15 and 18 characters in bulk — with object-prefix detection and checksum verification. Verified Excel formula and Apex method included.";
+  "Convert Salesforce 15 to 18 digit record IDs in bulk — case-safe, with prefix detection and checksum verification. Excel formula and Apex method included.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   keywords: [
     "salesforce id converter",
+    "15 to 18 digit salesforce",
     "15 digit to 18 digit salesforce",
     "salesforce 18 digit id",
     "convert 15 to 18 digit id",
@@ -34,6 +37,7 @@ export const metadata: Metadata = {
     "case safe id salesforce",
     "salesforce record id converter",
     "salesforce id excel formula",
+    "15 to 18 digit salesforce excel formula",
     "salesforce id apex",
     "salesforce id bulk convert",
   ],

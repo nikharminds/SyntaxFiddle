@@ -99,6 +99,11 @@ export const ID_CONVERTER_FAQS: IdConverterFaq[] = [
       "Paste it into the converter above — the 18-character form appears instantly. In Apex, call the to18CharId utility method shown on this page. In Excel, use the CODE-based formula provided above (avoid UPPER-comparison formulas — they set bits for digits and produce wrong check characters). Bulk pastes of hundreds of Ids are supported in the Bulk tab.",
   },
   {
+    question: "What is the Excel formula for converting 15 to 18 digit Salesforce IDs?",
+    answer:
+      "Compute each check character with a CODE()-based formula that tests the character code against the uppercase range (65-90), then concatenate the 15-character ID with the three results. Avoid UPPER()-comparison formulas circulating online — they also count digits as uppercase, which sets bits that should stay zero and produces a wrong suffix. The correct formula is shown above.",
+  },
+  {
     question: "Why does Excel break my 15-character Salesforce IDs?",
     answer:
       "Excel's VLOOKUP, MATCH, and = comparisons are case-insensitive, so 003…QyXb5 and 003…qyxb5 compare as equal and joins match the wrong record. Use the 18-character form in spreadsheets — its case-parity suffix keeps distinct records distinct even after case is lost. Storing Ids as text (format the column first) also prevents Excel from mangling them as scientific notation.",

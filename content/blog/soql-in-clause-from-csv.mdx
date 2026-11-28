@@ -2,7 +2,7 @@
 title: "SOQL IN Clause from a CSV or Excel List: Full Guide"
 description: "Build Salesforce SOQL WHERE Id IN filters from CSV or Excel columns — 15/18-char Ids, 200-value chunking, selective filters, paste-ready output."
 publishedAt: "2026-11-02"
-updatedAt: "2026-11-02"
+updatedAt: "2026-11-28"
 category: "Salesforce"
 tags: ["soql", "salesforce", "csv", "in clause", "data load", "workbench"]
 author:
@@ -24,6 +24,10 @@ faq:
     answer: "The IN list is only selective if the field it filters is indexed. Id and external-ID fields are indexed, so Id IN (...) is safe; a custom text field usually is not, and Salesforce raises NON-SELECTABLE or non-selective errors when the filter cannot use an index. Filter on Id or an indexed external ID, or add a second indexed filter to the WHERE clause."
   - question: "Can I use IN with a custom external ID field instead of Id?"
     answer: "Yes — write WHERE External_Id__c IN (...) with your field's API name. External-ID fields are indexed by default, survive sandbox refreshes unlike record Ids, and are the correct join key for recurring data loads. The escaping, dedupe, and chunking rules are identical; only the field name changes."
+  - question: "Should I use Set<Id> or List<Id> for a SOQL IN clause in Apex?"
+    answer: "Both bind correctly — WHERE Id IN :collection accepts lists and sets. Prefer Set<Id> when the input may contain duplicates: the set dedupes automatically, keeps the query smaller and the plan cleaner, and gives O(1) contains() checks for downstream filtering. Keep List<Id> only when order or intentional duplicates matter."
+  - question: "Why don't mixed 15- and 18-character Ids dedupe in my list?"
+    answer: "String collections compare literal characters, so a record's 15-character spelling and its 18-character spelling are two different entries. Type the collection as Set<Id> instead: the Id type normalizes every entry to 18 characters on assignment, so mixed-format input collapses to one entry per record before the query runs."
 ---
 
 Every Salesforce data task eventually asks the same question: you have a
@@ -181,6 +185,38 @@ reasoning as the plain-SOQL version, one level up the stack. When the
 clauses get long enough to need reading rather than just running, the
 [SOQL Formatter](/soql-formatter/) reformats them into indented,
 keyword-aligned shape before they go into the class.
+
+## Set&lt;Id&gt; versus List&lt;Id&gt;: the collection choice that fixes dedupe
+
+Apex bind variables accept both collection types, and the choice between
+them decides how the spreadsheet mess from earlier sections resolves:
+
+```apex
+// List<Id>: preserves order, keeps duplicates — the clause carries every entry
+List<Id> idList = new List<Id>{ '001xx000003DGA2AA4', '001xx000003DGA2AA4' };
+
+// Set<Id>: dedupes automatically — one entry per record, smaller query
+Set<Id> idSet = new Set<Id>{ '001xx000003DGA2AA4', '001xx000003DGA2AA4' };
+```
+
+For report exports — where the same Account Id routinely appears dozens of
+times — `Set<Id>` performs the dedupe step from the earlier section for
+free, and every bind from it produces the minimal honest clause. The subtler
+reason to prefer `Set<Id>` is the mixed-format problem: an `Id`-typed
+collection **normalizes every entry to 18 characters** at assignment, so a
+list containing both spellings of the same record (`001abc…QyXb5` and its
+18-character form) collapses to one entry. A `Set<String>` performs no such
+normalization — the two spellings are different strings and both survive
+into the clause, exactly the trap the previous section described at the
+spreadsheet level, one abstraction lower.
+
+Two companion patterns round this out. Building the collection from a query
+(`Map<Id, Account> existing = new Map<Id, Account>([SELECT Id FROM Account
+WHERE ...]); ` then `existing.keySet()`) gives you an Id set for set-style
+filtering of the imported list against records already in the org. And for
+incoming lists whose size is unknown, chunk the set before binding — the
+same 200-value convention as the raw-SOQL version — because bind variables
+remove the quoting risk but not the parser-size or query-plan limits.
 
 ## The whole path, summarized
 
