@@ -196,6 +196,7 @@ const PLATFORM: Seed[] = [
   ["salesforce-every-hour", "0 0 * * * ?", "Every Hour (Salesforce)", "salesforce"],
   ["salesforce-every-6-hours", "0 0 0/6 * * ?", "Every 6 Hours (Salesforce)", "salesforce"],
   ["salesforce-daily-at-midnight", "0 0 0 * * ?", "Daily at Midnight (Salesforce)", "salesforce"],
+  ["salesforce-daily-at-9am", "0 0 9 * * ?", "Daily at 9 AM (Salesforce)", "salesforce"],
   ["salesforce-weekdays-at-noon", "0 0 12 ? * MON-FRI", "Weekdays at Noon (Salesforce)", "salesforce"],
   ["salesforce-every-monday-at-9am", "0 0 9 ? * MON", "Every Monday at 9 AM (Salesforce)", "salesforce"],
   ["salesforce-first-day-of-month", "0 0 0 1 * ?", "First Day of Month (Salesforce)", "salesforce"],
